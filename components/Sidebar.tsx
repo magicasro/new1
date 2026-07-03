@@ -80,7 +80,7 @@ export function Sidebar() {
 
       <div className="border-t border-vesper-border p-4">
         <p className="text-xs text-vesper-muted-foreground">
-          Vesper v0.2.0 • Fáza 3
+          Vesper v0.3.0 • Fáza 4
         </p>
       </div>
     </aside>

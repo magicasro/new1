@@ -21,7 +21,7 @@ const defaultQuickActions = getQuickActions();
 export function AutoOpsChat({ sessionId }: { sessionId: string }) {
   const [input, setInput] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
-  const { messages, connected, streaming, quickActions, sendMessage, reconnect } =
+  const { messages, connected, transport, streaming, quickActions, sendMessage, reconnect } =
     useAutoOpsWebSocket(sessionId);
 
   const actions =
@@ -54,13 +54,17 @@ export function AutoOpsChat({ sessionId }: { sessionId: string }) {
               </div>
             </div>
             <Badge variant={connected ? "success" : "warning"}>
-              {connected ? (
+              {transport === "websocket" ? (
                 <>
-                  <Wifi className="mr-1 h-3 w-3" /> Pripojené
+                  <Wifi className="mr-1 h-3 w-3" /> WebSocket
+                </>
+              ) : connected ? (
+                <>
+                  <Wifi className="mr-1 h-3 w-3" /> REST (Vercel)
                 </>
               ) : (
                 <>
-                  <WifiOff className="mr-1 h-3 w-3" /> REST fallback
+                  <WifiOff className="mr-1 h-3 w-3" /> Odpojené
                 </>
               )}
             </Badge>

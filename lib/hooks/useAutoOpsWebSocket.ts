@@ -10,14 +10,38 @@ export interface ChatMessage {
   streaming?: boolean;
 }
 
+export type AutoOpsTransport = "websocket" | "rest";
+
+function isVercelDeployment(): boolean {
+  return process.env.NEXT_PUBLIC_VERCEL === "1";
+}
+
 function getWsUrl(sessionId: string): string {
   const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
   return `${protocol}//${window.location.host}/api/autoops?sessionId=${sessionId}`;
 }
 
+async function loadHistoryRest(sessionId: string): Promise<ChatMessage[]> {
+  const res = await fetch(
+    `/api/autoops/messages?sessionId=${encodeURIComponent(sessionId)}`
+  );
+  const data = await res.json();
+  if (!data.success) return [];
+  return data.messages.map(
+    (m: { id: string; role: string; content: string }) => ({
+      id: m.id,
+      role: m.role as "user" | "assistant",
+      content: m.content,
+    })
+  );
+}
+
 export function useAutoOpsWebSocket(sessionId: string) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [connected, setConnected] = useState(false);
+  const [connected, setConnected] = useState(isVercelDeployment());
+  const [transport, setTransport] = useState<AutoOpsTransport>(
+    isVercelDeployment() ? "rest" : "websocket"
+  );
   const [streaming, setStreaming] = useState(false);
   const [quickActions, setQuickActions] = useState<string[]>([]);
   const wsRef = useRef<WebSocket | null>(null);
@@ -62,19 +86,28 @@ export function useAutoOpsWebSocket(sessionId: string) {
     setStreaming(false);
   }, []);
 
-  const connect = useCallback(() => {
-    if (wsRef.current?.readyState === WebSocket.OPEN) return;
+  const sendRest = useCallback(
+    async (trimmed: string) => {
+      setStreaming(true);
+      streamIdRef.current = `stream-${Date.now()}`;
+      const res = await fetch("/api/autoops/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sessionId, content: trimmed }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        finalizeStream(data.message.content, data.message.id);
+        if (data.actions) setQuickActions(data.actions);
+      } else {
+        finalizeStream(data.error ?? "Chyba komunikácie");
+      }
+    },
+    [sessionId, finalizeStream]
+  );
 
-    const ws = new WebSocket(getWsUrl(sessionId));
-    wsRef.current = ws;
-
-    ws.onopen = () => setConnected(true);
-    ws.onclose = () => setConnected(false);
-    ws.onerror = () => setConnected(false);
-
-    ws.onmessage = (event) => {
-      const data = JSON.parse(event.data as string) as WsServerMessage;
-
+  const handleWsMessage = useCallback(
+    (data: WsServerMessage) => {
       if (data.type === "history" && data.messages) {
         setMessages(
           data.messages.map((m, i) => ({
@@ -86,9 +119,7 @@ export function useAutoOpsWebSocket(sessionId: string) {
         return;
       }
 
-      if (data.type === "connected") {
-        return;
-      }
+      if (data.type === "connected") return;
 
       if (data.type === "chunk" && data.content) {
         if (!streamIdRef.current) {
@@ -116,15 +147,66 @@ export function useAutoOpsWebSocket(sessionId: string) {
         ]);
         setStreaming(false);
       }
+    },
+    [appendStreamChunk, finalizeStream]
+  );
+
+  const reconnect = useCallback(() => {
+    if (isVercelDeployment()) return;
+    wsRef.current?.close();
+    const ws = new WebSocket(getWsUrl(sessionId));
+    wsRef.current = ws;
+    ws.onopen = () => {
+      setConnected(true);
+      setTransport("websocket");
     };
-  }, [sessionId, appendStreamChunk, finalizeStream]);
+    ws.onclose = () => {
+      setConnected(false);
+      setTransport("rest");
+    };
+    ws.onerror = () => {
+      setConnected(false);
+      setTransport("rest");
+    };
+    ws.onmessage = (event) => {
+      handleWsMessage(JSON.parse(event.data as string) as WsServerMessage);
+    };
+  }, [sessionId, handleWsMessage]);
 
   useEffect(() => {
-    connect();
-    return () => {
-      wsRef.current?.close();
+    if (isVercelDeployment()) {
+      let cancelled = false;
+      loadHistoryRest(sessionId).then((history) => {
+        if (!cancelled) setMessages(history);
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    const ws = new WebSocket(getWsUrl(sessionId));
+    wsRef.current = ws;
+
+    ws.onopen = () => {
+      setConnected(true);
+      setTransport("websocket");
     };
-  }, [connect]);
+    ws.onclose = () => {
+      setConnected(false);
+      setTransport("rest");
+    };
+    ws.onerror = () => {
+      setConnected(false);
+      setTransport("rest");
+    };
+    ws.onmessage = (event) => {
+      handleWsMessage(JSON.parse(event.data as string) as WsServerMessage);
+    };
+
+    return () => {
+      ws.close();
+    };
+  }, [sessionId, handleWsMessage]);
 
   const sendMessage = useCallback(
     async (content: string) => {
@@ -137,38 +219,28 @@ export function useAutoOpsWebSocket(sessionId: string) {
       ]);
       setQuickActions([]);
 
-      if (wsRef.current?.readyState === WebSocket.OPEN) {
+      if (
+        !isVercelDeployment() &&
+        wsRef.current?.readyState === WebSocket.OPEN
+      ) {
         wsRef.current.send(
           JSON.stringify({ type: "chat", sessionId, content: trimmed })
         );
         return;
       }
 
-      // REST fallback when WebSocket unavailable (e.g. next start without custom server)
-      setStreaming(true);
-      streamIdRef.current = `stream-${Date.now()}`;
-      const res = await fetch("/api/autoops/messages", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sessionId, content: trimmed }),
-      });
-      const data = await res.json();
-      if (data.success) {
-        finalizeStream(data.message.content, data.message.id);
-        if (data.actions) setQuickActions(data.actions);
-      } else {
-        finalizeStream(data.error ?? "Chyba komunikácie");
-      }
+      await sendRest(trimmed);
     },
-    [sessionId, streaming, finalizeStream]
+    [sessionId, streaming, sendRest]
   );
 
   return {
     messages,
     connected,
+    transport,
     streaming,
     quickActions,
     sendMessage,
-    reconnect: connect,
+    reconnect,
   };
 }

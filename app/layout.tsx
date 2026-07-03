@@ -13,10 +13,23 @@ const jetbrains = JetBrains_Mono({
   subsets: ["latin"],
 });
 
+const appUrl =
+  process.env.NEXT_PUBLIC_APP_URL ??
+  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000");
+
 export const metadata: Metadata = {
+  metadataBase: new URL(appUrl),
   title: "Vesper • SLSP + CRM + WP Pro",
   description:
-    "Vesper Enterprise Operations Dashboard – CRM, WordPress, SLSP PDF Forensic",
+    "Vesper Enterprise Operations Dashboard – CRM, WordPress, SLSP PDF Forensic, AutoOps AI",
+  openGraph: {
+    title: "Vesper Enterprise Dashboard",
+    description: "Enterprise Operations Dashboard pre SK firmy",
+    url: appUrl,
+    siteName: "Vesper",
+    locale: "sk_SK",
+    type: "website",
+  },
 };
 
 export default function RootLayout({
