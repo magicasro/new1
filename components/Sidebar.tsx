@@ -17,12 +17,10 @@ const navItems = [
   { href: "/crm", label: "CRM", icon: Users },
   { href: "/wordpress", label: "WordPress", icon: Globe },
   { href: "/slsp", label: "SLSP PDF Verifier", icon: FileSearch },
+  { href: "/autoops", label: "AutoOps AI Agent", icon: Bot },
 ];
 
-const comingSoon = [
-  { label: "AutoOps AI Agent", icon: Bot },
-  { label: "Gruppa Plugin Sync", icon: Plug },
-];
+const comingSoon = [{ label: "Gruppa Plugin Sync", icon: Plug }];
 
 export function Sidebar() {
   const pathname = usePathname();
@@ -82,7 +80,7 @@ export function Sidebar() {
 
       <div className="border-t border-vesper-border p-4">
         <p className="text-xs text-vesper-muted-foreground">
-          Vesper v0.1.0 • Fáza 1
+          Vesper v0.2.0 • Fáza 3
         </p>
       </div>
     </aside>

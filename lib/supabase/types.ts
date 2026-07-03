@@ -38,6 +38,16 @@ export interface DashboardStats {
   supabaseEnabled: boolean;
 }
 
+export type AgentRole = "user" | "assistant" | "system";
+
+export interface AgentMessage {
+  id: string;
+  session_id: string;
+  role: AgentRole;
+  content: string;
+  created_at: string;
+}
+
 export interface Database {
   public: {
     Tables: {
@@ -80,6 +90,18 @@ export interface Database {
           created_at?: string;
         };
         Update: Partial<SyncLog>;
+        Relationships: [];
+      };
+      agent_messages: {
+        Row: AgentMessage;
+        Insert: {
+          id?: string;
+          session_id: string;
+          role: AgentRole;
+          content: string;
+          created_at?: string;
+        };
+        Update: Partial<AgentMessage>;
         Relationships: [];
       };
     };

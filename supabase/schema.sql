@@ -47,5 +47,19 @@ create policy "Allow all on analyses" on public.analyses for all using (true) wi
 create policy "Allow all on contacts" on public.contacts for all using (true) with check (true);
 create policy "Allow all on sync_logs" on public.sync_logs for all using (true) with check (true);
 
+-- Agent messages: AutoOps AI chat história (Fáza 3)
+create table if not exists public.agent_messages (
+  id uuid primary key default gen_random_uuid(),
+  session_id text not null default 'default',
+  role text not null check (role in ('user', 'assistant', 'system')),
+  content text not null,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists agent_messages_session_idx on public.agent_messages (session_id, created_at desc);
+
+alter table public.agent_messages enable row level security;
+create policy "Allow all on agent_messages" on public.agent_messages for all using (true) with check (true);
+
 -- Seed dáta (spusti raz po vytvorení tabuliek, alebo použi POST /api/seed)
 -- insert into public.contacts (name, email, invoices, status, source) values ...

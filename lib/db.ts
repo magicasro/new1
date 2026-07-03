@@ -1,6 +1,7 @@
 import { MOCK_CONTACTS } from "./supabase/mock-data";
 import { createServerClient, isSupabaseConfigured } from "./supabase/server";
 import type {
+  AgentMessage,
   Analysis,
   Contact,
   DashboardStats,
@@ -9,6 +10,7 @@ import type {
 
 const mockAnalyses: Analysis[] = [];
 const mockSyncLogs: SyncLog[] = [];
+const mockAgentMessages: AgentMessage[] = [];
 
 function mockId() {
   return crypto.randomUUID();
@@ -190,4 +192,59 @@ export async function seedContactsIfEmpty(): Promise<number> {
 
   if (error) throw error;
   return MOCK_CONTACTS.length;
+}
+
+export async function getAgentMessages(
+  sessionId: string,
+  limit = 50
+): Promise<AgentMessage[]> {
+  if (!isSupabaseConfigured()) {
+    return mockAgentMessages
+      .filter((m) => m.session_id === sessionId)
+      .slice(0, limit);
+  }
+
+  const supabase = createServerClient();
+  const { data, error } = await supabase
+    .from("agent_messages")
+    .select("*")
+    .eq("session_id", sessionId)
+    .order("created_at", { ascending: true })
+    .limit(limit);
+
+  if (error) throw error;
+  return (data ?? []) as AgentMessage[];
+}
+
+export async function saveAgentMessage(input: {
+  session_id: string;
+  role: AgentMessage["role"];
+  content: string;
+}): Promise<AgentMessage> {
+  const record: AgentMessage = {
+    id: mockId(),
+    session_id: input.session_id,
+    role: input.role,
+    content: input.content,
+    created_at: new Date().toISOString(),
+  };
+
+  if (!isSupabaseConfigured()) {
+    mockAgentMessages.push(record);
+    return record;
+  }
+
+  const supabase = createServerClient();
+  const { data, error } = await supabase
+    .from("agent_messages")
+    .insert({
+      session_id: input.session_id,
+      role: input.role,
+      content: input.content,
+    })
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data as AgentMessage;
 }
