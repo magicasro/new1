@@ -2,6 +2,41 @@
 
 > Kompletná dokumentácia: [`docs/README.md`](./README.md)
 
+## Production domain: `vesper.gruppa.sk`
+
+### Automatický deploy (GitHub Actions)
+
+1. Vytvor token: [vercel.com/account/tokens](https://vercel.com/account/tokens)
+2. V GitHub repo **Settings → Secrets → Actions** pridaj:
+   - `VERCEL_TOKEN`
+   - `VERCEL_ORG_ID` (z `.vercel/project.json` po `vercel link`)
+   - `VERCEL_PROJECT_ID`
+3. V **Settings → Variables** pridaj: `PRODUCTION_DOMAIN` = `vesper.gruppa.sk`
+4. Push na `feature/editor-setup` → workflow deployne automaticky
+
+### Manuálny production deploy
+
+```bash
+export VERCEL_TOKEN=your_token
+export VERCEL_ORG_ID=your_org_id
+export VERCEL_PROJECT_ID=your_project_id
+./scripts/deploy-production.sh
+```
+
+### DNS pre custom domain
+
+```
+Type:  CNAME
+Name:  vesper
+Value: cname.vercel-dns.com
+```
+
+Potom v Vercel Dashboard → Domains → `vesper.gruppa.sk` → Verify.
+
+Nastav env: `NEXT_PUBLIC_APP_URL=https://vesper.gruppa.sk`
+
+---
+
 ## Najrýchlejší spôsob – vidieť appku za 2 minúty
 
 ### GitHub Import (bez CLI)
