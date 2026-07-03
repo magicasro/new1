@@ -1,0 +1,45 @@
+@import "tailwindcss";
+
+:root {
+  --vesper-bg: #0f0e0d;
+  --vesper-surface: #1c1a17;
+  --vesper-muted: #2a2724;
+  --vesper-border: #3d3832;
+  --vesper-foreground: #e8e4df;
+  --vesper-muted-foreground: #9a9289;
+  --vesper-accent: #c4a574;
+  --vesper-accent-dark: #8b7355;
+}
+
+@theme inline {
+  --color-vesper-bg: var(--vesper-bg);
+  --color-vesper-surface: var(--vesper-surface);
+  --color-vesper-muted: var(--vesper-muted);
+  --color-vesper-border: var(--vesper-border);
+  --color-vesper-foreground: var(--vesper-foreground);
+  --color-vesper-muted-foreground: var(--vesper-muted-foreground);
+  --color-vesper-accent: var(--vesper-accent);
+  --color-vesper-accent-dark: var(--vesper-accent-dark);
+  --font-sans: var(--font-inter);
+  --font-mono: var(--font-jetbrains);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--vesper-border) var(--vesper-bg);
+}
+
+body {
+  background: var(--vesper-bg);
+  color: var(--vesper-foreground);
+  font-family: var(--font-inter), system-ui, sans-serif;
+}
+
+.slsp-card {
+  background: linear-gradient(145deg, #0f0e0d, #1c1a17);
+}
+
+.ocr-log {
+  font-family: var(--font-jetbrains), "JetBrains Mono", monospace;
+  line-height: 1.4;
+}
