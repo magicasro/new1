@@ -1,19 +1,20 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
+  Database,
   FileSearch,
   Globe,
   Users,
   Zap,
 } from "lucide-react";
 import { ConnectorCard } from "@/components/ConnectorCard";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-} from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
+import type { DashboardStats } from "@/lib/supabase/types";
 
 const connectors = [
   {
@@ -53,43 +54,69 @@ const connectors = [
   },
 ];
 
-const kpis = [
-  {
-    label: "Aktívne integrácie",
-    value: "5/6",
-    icon: Zap,
-    color: "text-vesper-accent",
-  },
-  {
-    label: "SLSP analýzy",
-    value: "12",
-    icon: FileSearch,
-    color: "text-emerald-400",
-  },
-  {
-    label: "CRM kontakty",
-    value: "47",
-    icon: Users,
-    color: "text-blue-400",
-  },
-  {
-    label: "WP sync status",
-    value: "OK",
-    icon: Globe,
-    color: "text-amber-400",
-  },
-];
+const defaultStats: DashboardStats = {
+  integrationsActive: 5,
+  integrationsTotal: 6,
+  analysisCount: 0,
+  contactCount: 12,
+  wpSyncStatus: "OK",
+  supabaseEnabled: false,
+};
 
 export default function DashboardPage() {
+  const [stats, setStats] = useState<DashboardStats>(defaultStats);
+
+  useEffect(() => {
+    fetch("/api/stats")
+      .then((r) => r.json())
+      .then((data) => {
+        if (data.success) setStats(data.stats);
+      })
+      .catch(() => {});
+  }, []);
+
+  const kpis = [
+    {
+      label: "Aktívne integrácie",
+      value: `${stats.integrationsActive}/${stats.integrationsTotal}`,
+      icon: Zap,
+      color: "text-vesper-accent",
+    },
+    {
+      label: "SLSP analýzy",
+      value: String(stats.analysisCount),
+      icon: FileSearch,
+      color: "text-emerald-400",
+    },
+    {
+      label: "CRM kontakty",
+      value: String(stats.contactCount),
+      icon: Users,
+      color: "text-blue-400",
+    },
+    {
+      label: "WP sync status",
+      value: stats.wpSyncStatus,
+      icon: Globe,
+      color: "text-amber-400",
+    },
+  ];
+
   return (
     <div className="p-8">
-      <div className="mb-8">
-        <h1 className="text-2xl font-bold tracking-tight">
-          Vesper Enterprise Dashboard
-        </h1>
-        <p className="mt-1 text-vesper-muted-foreground">
-          Prehľad operácií, integrácií a forensic analýz
-        </p>
+      <div className="mb-8 flex items-start justify-between">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">
+            Vesper Enterprise Dashboard
+          </h1>
+          <p className="mt-1 text-vesper-muted-foreground">
+            Prehľad operácií, integrácií a forensic analýz
+          </p>
+        </div>
+        <Badge variant={stats.supabaseEnabled ? "success" : "secondary"}>
+          <Database className="mr-1 h-3 w-3" />
+          {stats.supabaseEnabled ? "Supabase" : "Mock DB"}
+        </Badge>
       </div>
 
       <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

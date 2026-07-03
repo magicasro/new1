@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { SLSPVerifier } from "@/components/SLSPVerifier";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -11,8 +11,9 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import type { Analysis } from "@/lib/supabase/types";
 
-interface AnalysisHistory {
+interface AnalysisResult {
   text: string;
   confidence: number;
   forgery: number;
@@ -20,27 +21,46 @@ interface AnalysisHistory {
   fileName: string;
 }
 
-const STORAGE_KEY = "vesper-slsp-history";
-
-function loadHistory(): AnalysisHistory[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    return stored ? JSON.parse(stored) : [];
-  } catch {
-    return [];
-  }
-}
-
 export default function SLSPPage() {
-  const [history, setHistory] = useState<AnalysisHistory[]>(loadHistory);
+  const [history, setHistory] = useState<Analysis[]>([]);
+  const [storageMode, setStorageMode] = useState("API");
 
-  function handleAnalysisComplete(result: AnalysisHistory) {
-    setHistory((prev) => {
-      const updated = [result, ...prev].slice(0, 10);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-      return updated;
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/analyses")
+      .then((r) => r.json())
+      .then((data) => {
+        if (!cancelled && data.success) {
+          setHistory(data.analyses);
+          setStorageMode("Supabase / API");
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function loadHistory() {
+    const res = await fetch("/api/analyses");
+    const data = await res.json();
+    if (data.success) {
+      setHistory(data.analyses);
+      setStorageMode("Supabase / API");
+    }
+  }
+
+  async function handleAnalysisComplete(result: AnalysisResult) {
+    await fetch("/api/analyses", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        file_name: result.fileName,
+        extracted_text: result.text,
+        confidence: result.confidence,
+        forgery_score: result.forgery,
+      }),
     });
+    await loadHistory();
   }
 
   return (
@@ -61,34 +81,34 @@ export default function SLSPPage() {
           <CardHeader>
             <CardTitle>História analýz</CardTitle>
             <CardDescription>
-              Posledných {history.length} analýz (localStorage)
+              Posledných {history.length} analýz ({storageMode})
             </CardDescription>
           </CardHeader>
           <CardContent>
             <ScrollArea className="max-h-64">
               <div className="space-y-3">
-                {history.map((item, i) => (
+                {history.map((item) => (
                   <div
-                    key={`${item.timestamp}-${i}`}
+                    key={item.id}
                     className="flex items-center justify-between rounded-lg border border-vesper-border bg-vesper-bg p-3"
                   >
                     <div>
-                      <p className="text-sm font-medium">{item.fileName}</p>
+                      <p className="text-sm font-medium">{item.file_name}</p>
                       <p className="text-xs text-vesper-muted-foreground">
-                        {new Date(item.timestamp).toLocaleString("sk-SK")}
+                        {new Date(item.created_at).toLocaleString("sk-SK")}
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
                       <Badge
                         variant={
-                          item.forgery >= 7
+                          item.forgery_score >= 7
                             ? "destructive"
-                            : item.forgery >= 4
+                            : item.forgery_score >= 4
                               ? "warning"
                               : "success"
                         }
                       >
-                        Riziko {item.forgery}/10
+                        Riziko {item.forgery_score}/10
                       </Badge>
                       <span className="text-xs text-vesper-muted-foreground">
                         {(item.confidence * 100).toFixed(0)}%

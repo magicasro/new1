@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -20,26 +20,36 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-
-const contacts = [
-  { id: 1, name: "Gruppa s.r.o.", email: "info@gruppa.sk", invoices: 12, status: "active" },
-  { id: 2, name: "AutoOps SK", email: "ops@autoops.sk", invoices: 8, status: "active" },
-  { id: 3, name: "TechServis Bratislava", email: "faktury@techservis.sk", invoices: 5, status: "active" },
-  { id: 4, name: "Slovenské drevo a.s.", email: "ucto@slovenske-drevo.sk", invoices: 23, status: "active" },
-  { id: 5, name: "Packeta Partner SK", email: "partner@packeta.sk", invoices: 3, status: "pending" },
-  { id: 6, name: "Bazoš Pro účet", email: "pro@bazos.sk", invoices: 0, status: "inactive" },
-  { id: 7, name: "Vesper Internal", email: "vesper@gruppa.sk", invoices: 15, status: "active" },
-  { id: 8, name: "SLSP Firemný účet", email: "banka@slsp.sk", invoices: 42, status: "active" },
-  { id: 9, name: "SuperFaktura Demo", email: "demo@superfaktura.sk", invoices: 7, status: "active" },
-  { id: 10, name: "iDoklad Partner", email: "partner@idoklad.sk", invoices: 11, status: "active" },
-  { id: 11, name: "Košice Logistics", email: "info@kosice-log.sk", invoices: 4, status: "pending" },
-  { id: 12, name: "Žilina Motors", email: "ucto@zilina-motors.sk", invoices: 9, status: "active" },
-];
+import type { Contact } from "@/lib/supabase/types";
 
 export default function CRMPage() {
+  const [contacts, setContacts] = useState<Contact[]>([]);
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [syncing, setSyncing] = useState(false);
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
+
+  async function loadContacts() {
+    const res = await fetch("/api/contacts");
+    const data = await res.json();
+    if (data.success) setContacts(data.contacts);
+    setLoading(false);
+  }
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/contacts")
+      .then((r) => r.json())
+      .then((data) => {
+        if (!cancelled && data.success) setContacts(data.contacts);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const filtered = useMemo(
     () =>
@@ -48,7 +58,7 @@ export default function CRMPage() {
           c.name.toLowerCase().includes(search.toLowerCase()) ||
           c.email.toLowerCase().includes(search.toLowerCase())
       ),
-    [search]
+    [contacts, search]
   );
 
   async function handleSync() {
@@ -60,6 +70,7 @@ export default function CRMPage() {
       setSyncMessage(
         `Synchronizované: ${data.synced.contacts} kontaktov, ${data.synced.invoices} faktúr (${data.sources.join(", ")})`
       );
+      await loadContacts();
     } catch {
       setSyncMessage("Sync zlyhal. Skúste znova.");
     } finally {
@@ -90,7 +101,9 @@ export default function CRMPage() {
       <Card>
         <CardHeader>
           <CardTitle>Kontakty a faktúry</CardTitle>
-          <CardDescription>{filtered.length} záznamov</CardDescription>
+          <CardDescription>
+            {loading ? "Načítavam..." : `${filtered.length} záznamov`}
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="relative mb-4 max-w-sm">

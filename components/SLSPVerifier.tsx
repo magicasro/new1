@@ -94,7 +94,10 @@ export function SLSPVerifier({
           const apiRes = await fetch("/api/ocr", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ text: fullText.slice(0, 500) }),
+            body: JSON.stringify({
+              text: fullText.slice(0, 500),
+              file_name: file.name,
+            }),
           });
           const apiData = await apiRes.json();
           if (apiData.success) {

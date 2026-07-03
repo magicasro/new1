@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ConnectorCard } from "@/components/ConnectorCard";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,17 +12,49 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import type { SyncLog } from "@/lib/supabase/types";
 
-const initialLogs = [
+const fallbackLogs = [
   "[08:45:12] Pripojenie na gruppa.sk úspešné",
   "[08:45:14] Načítaných 24 príspevkov",
   "[08:45:16] JetEngine CCT: 6 záznamov synchronizovaných",
   "[08:45:18] Sync dokončený bez chýb",
 ];
 
+function formatLog(log: SyncLog): string {
+  const time = new Date(log.created_at).toLocaleTimeString("sk-SK");
+  const details = log.details as { posts?: number; cct?: number } | null;
+  if (details?.posts !== undefined) {
+    return `[${time}] ${log.mode ?? "sync"}: ${details.posts} posts, ${details.cct ?? 0} CCT – ${log.status}`;
+  }
+  return `[${time}] ${log.source} ${log.mode ?? ""} – ${log.status}`;
+}
+
 export default function WordPressPage() {
-  const [logs, setLogs] = useState(initialLogs);
+  const [logs, setLogs] = useState<string[]>(fallbackLogs);
   const [syncing, setSyncing] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/sync-logs?source=wordpress&limit=20")
+      .then((r) => r.json())
+      .then((data) => {
+        if (!cancelled && data.success && data.logs.length > 0) {
+          setLogs(data.logs.map(formatLog).reverse());
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function loadLogs() {
+    const res = await fetch("/api/sync-logs?source=wordpress&limit=20");
+    const data = await res.json();
+    if (data.success && data.logs.length > 0) {
+      setLogs(data.logs.map(formatLog).reverse());
+    }
+  }
 
   async function handleSync(mode: "posts" | "cct" | "full") {
     setSyncing(mode);
@@ -48,6 +80,7 @@ export default function WordPressPage() {
         `[${time}] ${label}: ${data.posts} posts, ${data.cct} CCT záznamov`,
         `[${time}] Status: ${data.status}`,
       ]);
+      await loadLogs();
     } catch {
       setLogs((prev) => [...prev, `[${time}] Chyba pri synchronizácii`]);
     } finally {
