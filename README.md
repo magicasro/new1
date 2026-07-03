@@ -60,7 +60,8 @@ vercel login
 ./scripts/deploy.sh --prod
 ```
 
-Detailný návod: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
+Kompletný návod: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)  
+**Production deploy:** [`docs/PRODUCTION-DEPLOY.md`](docs/PRODUCTION-DEPLOY.md)
 
 ## Supabase (voliteľné)
 
