@@ -25,6 +25,7 @@ pnpm dev:next     # lokálne bez WebSocket
 
 ## Verzia
 
-- **App:** v0.3.0
-- **Fázy:** 1–4 hotové (UI, Supabase, AutoOps, Vercel)
-- **Stripe:** vypnuté / neplánované
+- **v0.3.0** – finálny release (fázy 1–4)
+- **Stripe:** vypnuté
+- **Stav:** pripravené na Vercel deploy
+
