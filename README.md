@@ -1,86 +1,94 @@
 # Vesper Enterprise Dashboard
 
-Premium brown-grey-black enterprise operations dashboard pre CRM, WordPress, SLSP PDF forensic analýzu a integrácie.
+Premium enterprise operations dashboard – CRM, WordPress, SLSP PDF forensic, AutoOps AI agent.
 
-## Tech stack
+> **Dokumentácia:** [`docs/README.md`](docs/README.md) – kompletný prehľad, architektúra, moduly, API
 
-- **Next.js 16** App Router + TypeScript
-- **Tailwind CSS 4** + shadcn-style UI komponenty
-- **Tesseract.js** + **pdfjs-dist** + **react-dropzone** pre SLSP OCR
-- **Supabase** pre persistenciu dát (Fáza 2)
-- **WebSocket** (`ws`) pre AutoOps AI agent (Fáza 3, lokálne)
-- **Vercel** deploy + custom domain (Fáza 4)
-- **lucide-react** ikony
-
-## Moduly
+## Čo sme vytvorili
 
 | Modul | Route | Popis |
 |-------|-------|-------|
-| Dashboard | `/` | KPI zo Supabase, integrácie, rýchle akcie |
-| CRM | `/crm` | Kontakty z DB, sync SuperFaktura + iDoklad |
-| WordPress | `/wordpress` | gruppa.sk sync + sync logy v DB |
-| SLSP PDF Verifier | `/slsp` | OCR + forensic analýza, história v DB |
-| AutoOps AI Agent | `/autoops` | Real-time agent (WebSocket / REST) |
+| Dashboard | `/` | KPI, integrácie, rýchle akcie |
+| CRM | `/crm` | Kontakty, sync SuperFaktura + iDoklad |
+| WordPress | `/wordpress` | gruppa.sk + JetEngine CCT sync |
+| SLSP PDF Verifier | `/slsp` | OCR + forensic analýza PDF |
+| AutoOps AI Agent | `/autoops` | Chat asistent s live kontextom |
 
-## Local development
+**Tech:** Next.js 16 · React 19 · Tailwind 4 · Supabase · Tesseract.js · WebSocket
+
+## Rýchly preview (lokálne)
 
 ```bash
 pnpm install
 cp .env.example .env.local
-pnpm dev          # WebSocket + Next.js
-pnpm dev:next     # Next.js only (REST fallback)
+pnpm build
+pnpm start:next
 ```
 
-## Vercel deploy (Fáza 4)
+Otvor **http://localhost:3000** – funguje bez Supabase (mock dáta).
 
-### Quick start
+Pre WebSocket AutoOps: `pnpm dev` (custom server).
+
+## Deploy na Vercel (odporúčané)
+
+### 1-klik import z GitHubu
+
+1. Otvor **[vercel.com/new](https://vercel.com/new)**
+2. Import repozitár: `magicasro/new1`
+3. Branch: `cursor/vesper-dashboard-9ecf` (alebo po merge `feature/editor-setup`)
+4. Framework: Next.js (auto)
+5. Deploy
+
+### Po deployi over
 
 ```bash
-# CLI deploy
-./scripts/deploy.sh        # preview
-./scripts/deploy.sh --prod # production
+curl https://TVOJ-PROJEKT.vercel.app/api/health
 ```
 
-Alebo importuj repo na [vercel.com/new](https://vercel.com/new).
+Otvor v prehliadači:
+- `/` – Dashboard
+- `/crm` – CRM tabuľka
+- `/wordpress` – WordPress sync
+- `/slsp` – PDF upload
+- `/autoops` – AI chat
 
-Kompletný návod: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
-
-### Custom domain
-
-1. Vercel → Settings → Domains → `vesper.gruppa.sk`
-2. DNS: `CNAME vesper → cname.vercel-dns.com`
-3. Nastav `NEXT_PUBLIC_APP_URL=https://vesper.gruppa.sk`
-
-### Health check
+### CLI deploy
 
 ```bash
-curl https://your-app.vercel.app/api/health
+pnpm install -g vercel
+vercel login
+./scripts/deploy.sh --prod
 ```
 
-## Supabase
+Detailný návod: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
+
+## Supabase (voliteľné)
+
+Bez Supabase appka beží s mock dátami. Pre persistenciu:
 
 1. Spusti [`supabase/schema.sql`](supabase/schema.sql)
-2. Nastav env premenné (lokálne aj na Verceli)
-3. `curl -X POST /api/seed`
+2. Nastav env premenné (lokálne + Vercel)
+3. `curl -X POST https://tvoj-url/api/seed`
 
-## Build
+## Dokumentácia
 
-```bash
-pnpm lint
-pnpm build
-pnpm start        # custom server (WebSocket)
-pnpm start:next   # Vercel-compatible
-```
+| Súbor | Obsah |
+|-------|-------|
+| [docs/OVERVIEW.md](docs/OVERVIEW.md) | Čo sme vytvorili, čo je stub |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Architektúra a diagramy |
+| [docs/MODULES.md](docs/MODULES.md) | Detail každého modulu |
+| [docs/API.md](docs/API.md) | Všetky API endpointy |
+| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Vercel + custom domain |
 
 ## Roadmapa
 
-| Fáza | Obsah |
-|------|-------|
-| 1 ✅ | UI + základné konektory |
-| 2 ✅ | Supabase DB |
-| 3 ✅ | WebSocket AutoOps AI agent |
-| 4 ✅ | Vercel deploy + custom domain |
-| 5 | Stripe billing (€49/mes) |
+| Fáza | Stav |
+|------|------|
+| 1 UI + konektory | ✅ |
+| 2 Supabase DB | ✅ |
+| 3 AutoOps agent | ✅ |
+| 4 Vercel deploy | ✅ |
+| Stripe billing | ⏭️ preskočené |
 
 ## Licencia
 

@@ -1,4 +1,32 @@
-# Vesper – Vercel Deployment Guide (Fáza 4)
+# Vesper – Vercel Deployment Guide
+
+> Kompletná dokumentácia: [`docs/README.md`](./README.md)
+
+## Najrýchlejší spôsob – vidieť appku za 2 minúty
+
+### GitHub Import (bez CLI)
+
+1. Choď na **[vercel.com/new](https://vercel.com/new)**
+2. Pripoj GitHub účet
+3. Vyber repozitár **`magicasro/new1`**
+4. Branch: **`cursor/vesper-dashboard-9ecf`**
+5. Klikni **Deploy** (žiadne env vars nie sú povinné pre demo)
+6. Po ~2 minútach dostaneš URL: `https://new1-xxx.vercel.app`
+
+### Čo otvoriť po deployi
+
+| URL | Čo uvidíš |
+|-----|-----------|
+| `/` | Dashboard s KPI a integráciami |
+| `/crm` | Tabuľka 12 SK firiem |
+| `/wordpress` | WordPress sync + log |
+| `/slsp` | PDF upload a OCR |
+| `/autoops` | AI chat agent |
+| `/api/health` | JSON stav nasadenia |
+
+**Bez Supabase** appka beží v mock režime – všetko funguje, dáta sú lokálne/simulované.
+
+---
 
 ## Prerequisites
 
