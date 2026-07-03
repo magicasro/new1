@@ -1,0 +1,8 @@
+.next
+node_modules
+.git
+*.md
+!README.md
+scripts
+server.ts
+docs
