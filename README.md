@@ -29,6 +29,16 @@ Otvor **http://localhost:3000** – funguje bez Supabase (mock dáta).
 
 Pre WebSocket AutoOps: `pnpm dev` (custom server).
 
+## Live production
+
+**URL:** https://workspace-tawny-seven-16.vercel.app
+
+```bash
+curl https://workspace-tawny-seven-16.vercel.app/api/health
+```
+
+Custom domain `vesper.gruppa.sk` – nastav DNS `CNAME vesper → cname.vercel-dns.com` v registrárovi.
+
 ## Deploy na Vercel (odporúčané)
 
 ### 1-klik import z GitHubu
